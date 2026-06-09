@@ -1,0 +1,4 @@
+# Hotel Management System — Python 3.10+
+# tkinter and sqlite3 ship with Windows Python.
+
+openpyxl>=3.1.0
