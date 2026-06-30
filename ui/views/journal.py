@@ -1,10 +1,7 @@
-"""Ported HMS module — adapted for modular SQLite HMS."""
-from database import get_conn
-from ui.styles import CLR
+
 """
-journal.py  –  Hotel Management System
 Journal Entries Module
-- Auto entries from KOT/Room Rent
+- Auto entries from KOT/Room Rent  
 - Manual journal entries
 - View/Search/Print/Export
 """
@@ -14,6 +11,8 @@ from tkinter import ttk, messagebox, filedialog
 from datetime import date
 import tempfile, os
 
+from database import get_conn
+from ui.styles import CLR
 
 # BASE_DIR removed — not needed in modular layout
 
@@ -200,6 +199,13 @@ class JournalFrame:
         self._tab_view()
         self._tab_new()
         self._tab_coa()
+        root = self.parent.winfo_toplevel()
+        root.bind("<<HMSJournalUpdated>>", self._on_external_journal_update, add="+")
+        self.parent.bind("<Visibility>", self._on_external_journal_update, add="+")
+
+    def _on_external_journal_update(self, _event=None):
+        if hasattr(self, "je_tree"):
+            self._load_journal()
 
     # ══════════════════════════════════════════
     #  TAB 1 — View Journal
@@ -389,14 +395,11 @@ class JournalFrame:
         self.je_tree.configure(
             yscrollcommand=vsb.set,
             xscrollcommand=hsb.set)
-        self.je_tree.grid(
-            row=0, column=0, sticky="nsew")
-        vsb.grid(row=0, column=1,
-                 sticky="ns")
-        hsb.grid(row=1, column=0,
-                 sticky="ew")
-        top_f.rowconfigure(0, weight=1)
-        top_f.columnconfigure(0, weight=1)
+        self.je_tree.pack(
+            side="left", fill="both",
+            expand=True)
+        vsb.pack(side="right", fill="y")
+        hsb.pack(side="bottom", fill="x")
 
         self.je_tree.bind(
             "<<TreeviewSelect>>",
@@ -494,7 +497,19 @@ class JournalFrame:
 
         tk.Button(
             btn_bar,
-            text="🖨️  Print",
+            text="�️  Delete",
+            font=("Arial", 9, "bold"),
+            bg=CLR["danger"],
+            fg="white",
+            relief="flat",
+            cursor="hand2",
+            padx=14, pady=6,
+            command=self._delete_entry
+        ).pack(side="right", pady=6)
+
+        tk.Button(
+            btn_bar,
+            text="�🖨️  Print",
             font=("Arial", 9, "bold"),
             bg=CLR["accent"],
             fg="white",
@@ -548,8 +563,10 @@ class JournalFrame:
                 FROM journal_entries je
                 LEFT JOIN journal_lines jl
                      ON jl.entry_id=je.id
+                LEFT JOIN coa c
+                     ON c.id=jl.account_id
                 WHERE je.entry_date
-                      BETWEEN %s AND %s
+                      BETWEEN ? AND ?
             """
             params = [
                 self.v_from.get(),
@@ -557,12 +574,15 @@ class JournalFrame:
 
             s = self.v_search.get().strip()
             if s:
+                term = f"%{s.lower()}%"
                 sql += (
-                    " AND LOWER("
-                    "je.narration)"
-                    " LIKE %s")
-                params.append(
-                    f"%{s.lower()}%")
+                    " AND ("
+                    "LOWER(je.narration) LIKE ? OR "
+                    "LOWER(je.ref_type) LIKE ? OR "
+                    "LOWER(c.name) LIKE ? OR "
+                    "LOWER(c.code) LIKE ?)"
+                )
+                params.extend([term, term, term, term])
 
             sql += (" GROUP BY je.id"
                     " ORDER BY je.id DESC")
@@ -617,6 +637,45 @@ class JournalFrame:
             messagebox.showerror(
                 "DB Error", str(e))
 
+    def _delete_entry(self):
+        sel = self.je_tree.selection()
+        if not sel:
+            messagebox.showwarning(
+                "Select Entry",
+                "Pehle journal entry select karein")
+            return
+        entry_id = self.je_tree.item(
+            sel[0], "values")[0]
+        if not entry_id:
+            return
+        if not messagebox.askyesno(
+                "Delete Entry",
+                f"Journal Entry #{entry_id} ko delete karein?\n"
+                "Iske saare lines bhi delete honge."):
+            return
+
+        conn = self.get_conn()
+        if not conn:
+            return
+        try:
+            cur = conn.cursor()
+            cur.execute(
+                "DELETE FROM journal_lines WHERE entry_id=?",
+                (entry_id,))
+            cur.execute(
+                "DELETE FROM journal_entries WHERE id=?",
+                (entry_id,))
+            conn.commit()
+            cur.close(); conn.close()
+            messagebox.showinfo(
+                "Deleted",
+                f"Journal Entry #{entry_id} deleted.")
+            self._load_journal()
+            self._on_entry_select()
+        except Exception as e:
+            messagebox.showerror(
+                "DB Error", str(e))
+
     def _on_entry_select(self, event=None):
         for r in self.jl_tree.get_children():
             self.jl_tree.delete(r)
@@ -645,7 +704,7 @@ class JournalFrame:
                 FROM journal_lines jl
                 JOIN coa c
                      ON c.id=jl.account_id
-                WHERE jl.entry_id=%s
+                WHERE jl.entry_id=?
                 ORDER BY jl.id
             """, (entry_id,))
             rows = cur.fetchall()
@@ -1156,7 +1215,7 @@ class JournalFrame:
                 "SELECT id, code, name,"
                 " type "
                 "FROM coa "
-                "WHERE is_active=TRUE "
+                "WHERE is_active=1 AND COALESCE(is_group,0)=0 "
                 "ORDER BY code")
             rows = cur.fetchall()
             cur.close(); conn.close()
@@ -1313,7 +1372,7 @@ class JournalFrame:
                 INSERT INTO journal_entries
                     (entry_date, ref_type,
                      narration, created_by)
-                VALUES (%s,%s,%s,%s)
+                VALUES (?,?,?,?)
             """, (self.new_date.get(),
                   self.new_ref.get(),
                   narr,
@@ -1327,7 +1386,7 @@ class JournalFrame:
                          account_id,
                          debit, credit,
                          narration)
-                    VALUES (%s,%s,%s,%s,%s)
+                    VALUES (?,?,?,?,?)
                 """, (entry_id,
                       line["acc_id"],
                       line["debit"],
@@ -1572,7 +1631,7 @@ class JournalFrame:
             cur.execute(
                 "INSERT INTO coa"
                 " (code, name, type)"
-                " VALUES (%s,%s,%s)",
+                " VALUES (?,?,?)",
                 (code, name, atype))
             conn.commit()
             cur.close(); conn.close()

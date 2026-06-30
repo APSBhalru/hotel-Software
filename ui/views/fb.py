@@ -62,7 +62,7 @@ class FBModule:
         top.pack(fill="x", padx=20, pady=15)
 
         self.mi_cat = tk.StringVar()
-        self.mi_name = tk.StringVar()
+        self.mi_name = tk.StringVar() # This is the old FB module, not the new Menu Item Master
         self.mi_price = tk.StringVar()
         self.mi_type = tk.StringVar(value="Veg")
         self.mi_sel_id = None
@@ -154,9 +154,9 @@ class FBModule:
         cur.execute(
             "SELECT mi.id, mc.name, mi.item_name, mi.price, mi.item_type, mi.available "
             "FROM menu_items mi LEFT JOIN menu_categories mc ON mi.category_id=mc.id "
-            "ORDER BY mc.name, mi.item_name")
+            "ORDER BY mc.name, mi.item_name") # This is the old FB module, not the new Menu Item Master
         for row in cur.fetchall():
-            self.mi_tree.insert("", tk.END, values=row)
+            self.mi_tree.insert("", tk.END, values=tuple(row))
         cur.close(); conn.close()
 
     def _mi_click(self, _):
@@ -179,7 +179,7 @@ class FBModule:
             cur.execute("SELECT id FROM menu_categories WHERE name=%s", (self.mi_cat.get(),))
             row = cur.fetchone()
             if row: cat_id = row[0]
-        cur.execute(
+        cur.execute( # This is the old FB module, not the new Menu Item Master
             "INSERT INTO menu_items (category_id, item_name, price, item_type) VALUES (%s,%s,%s,%s)",
             (cat_id, name, float(self.mi_price.get() or 0), self.mi_type.get()))
         conn.commit(); cur.close(); conn.close()
@@ -197,7 +197,7 @@ class FBModule:
             cur.execute("SELECT id FROM menu_categories WHERE name=%s", (self.mi_cat.get(),))
             row = cur.fetchone()
             if row: cat_id = row[0]
-        cur.execute(
+        cur.execute( # This is the old FB module, not the new Menu Item Master
             "UPDATE menu_items SET category_id=%s, item_name=%s, price=%s, item_type=%s WHERE id=%s",
             (cat_id, self.mi_name.get().strip(),
              float(self.mi_price.get() or 0), self.mi_type.get(), self.mi_sel_id))
@@ -211,7 +211,7 @@ class FBModule:
         if not messagebox.askyesno("Confirm", "Delete karein?"): return
         conn = self.get_conn()
         if not conn: return
-        cur = conn.cursor()
+        cur = conn.cursor() # This is the old FB module, not the new Menu Item Master
         cur.execute("DELETE FROM menu_items WHERE id=%s", (self.mi_sel_id,))
         conn.commit(); cur.close(); conn.close()
         self._load_menu_items(); self._clear_mi()
@@ -300,9 +300,9 @@ class FBModule:
         cur = conn.cursor()
         cur.execute(
             "SELECT id, item_name, price, item_type FROM menu_items "
-            "WHERE available=TRUE ORDER BY item_name")
+            "WHERE available=TRUE ORDER BY item_name") # This is the old FB module, not the new Menu Item Master
         for row in cur.fetchall():
-            self.ord_menu_tree.insert("", tk.END, values=row)
+            self.ord_menu_tree.insert("", tk.END, values=tuple(row))
         cur.close(); conn.close()
 
     def _load_order_rooms(self):
@@ -431,7 +431,7 @@ class FBModule:
             "FROM fb_orders o LEFT JOIN rooms r ON o.room_id=r.id "
             "ORDER BY o.order_date DESC LIMIT 100")
         for row in cur.fetchall():
-            self.ord_list_tree.insert("", tk.END, values=row)
+            self.ord_list_tree.insert("", tk.END, values=tuple(row))
         cur.close(); conn.close()
 
     def _mark_delivered(self):

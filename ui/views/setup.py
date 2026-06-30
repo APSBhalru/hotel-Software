@@ -114,7 +114,7 @@ class SetupFrame:
         cur = conn.cursor()
         cur.execute("SELECT id, type_name, base_rate FROM room_types ORDER BY type_name")
         for row in cur.fetchall():
-            self.rt_tree.insert("", "end", values=row)
+            self.rt_tree.insert("", "end", values=tuple(row))
         cur.close()
 
     def _add_room_type(self):
@@ -181,7 +181,7 @@ class SetupFrame:
             ORDER BY r.room_number
         """)
         for row in cur.fetchall():
-            self.rm_tree.insert("", "end", values=row)
+            self.rm_tree.insert("", "end", values=tuple(row))
         cur.close()
 
     def _add_room(self):

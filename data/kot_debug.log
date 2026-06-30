@@ -1,0 +1,21 @@
+SAVE_CLICK 2026-06-22 table=1 room=
+SAVE_START 2026-06-22 items=2 table=1 room=
+SAVE_DONE 2026-06-22 kid=14 table=1
+SAVE_CLICK 2026-06-22 table=TestTable room=
+SAVE_START 2026-06-22 items=1 table=TestTable room=
+SAVE_DONE 2026-06-22 kid=15 table=TestTable
+SAVE_CLICK 2026-06-22 table=1 room=
+SAVE_START 2026-06-22 items=1 table=1 room=
+SAVE_DONE 2026-06-22 kid=16 table=1
+SAVE_CLICK 2026-06-22 table=1 room=
+SAVE_START 2026-06-22 items=1 table=1 room=
+SAVE_DONE 2026-06-22 kid=17 table=1
+SAVE_CLICK 2026-06-22 table=1 room=
+SAVE_START 2026-06-22 items=1 table=1 room=
+SAVE_DONE 2026-06-22 kid=18 table=1
+SAVE_CLICK 2026-06-22 table=1 room=
+SAVE_START 2026-06-22 items=2 table=1 room=
+SAVE_DONE 2026-06-22 kid=19 table=1
+SAVE_CLICK 2026-06-22 table=1 room=
+SAVE_START 2026-06-22 items=1 table=1 room=
+SAVE_DONE 2026-06-22 kid=20 table=1

@@ -54,32 +54,32 @@ def ensure_tables(get_conn):
         cur = conn.cursor()
         cur.execute("""
             CREATE TABLE IF NOT EXISTS coa (
-                id        SERIAL PRIMARY KEY,
-                code      VARCHAR(20) UNIQUE NOT NULL,
-                name      VARCHAR(150) NOT NULL,
-                type      VARCHAR(30) NOT NULL,
+                id        INTEGER PRIMARY KEY AUTOINCREMENT,
+                code      TEXT UNIQUE NOT NULL,
+                name      TEXT NOT NULL,
+                type      TEXT NOT NULL,
                 parent_id INTEGER,
-                is_active BOOLEAN DEFAULT TRUE
+                is_active INTEGER DEFAULT 1
             )
         """)
         cur.execute("""
             CREATE TABLE IF NOT EXISTS journal_entries (
-                id         SERIAL PRIMARY KEY,
-                entry_date DATE NOT NULL,
-                ref_type   VARCHAR(30),
+                id         INTEGER PRIMARY KEY AUTOINCREMENT,
+                entry_date TEXT NOT NULL,
+                ref_type   TEXT,
                 ref_id     INTEGER,
                 narration  TEXT,
                 created_by INTEGER,
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                created_at TEXT DEFAULT (datetime('now', 'localtime'))
             )
         """)
         cur.execute("""
             CREATE TABLE IF NOT EXISTS journal_lines (
-                id         SERIAL PRIMARY KEY,
+                id         INTEGER PRIMARY KEY AUTOINCREMENT,
                 entry_id   INTEGER NOT NULL REFERENCES journal_entries(id),
                 account_id INTEGER NOT NULL REFERENCES coa(id),
-                debit      NUMERIC(12,2) DEFAULT 0,
-                credit     NUMERIC(12,2) DEFAULT 0,
+                debit      REAL DEFAULT 0,
+                credit     REAL DEFAULT 0,
                 narration  TEXT
             )
         """)
@@ -106,7 +106,7 @@ def ensure_tables(get_conn):
                 ("5000","Capital Account","Equity"),
             ]
             cur.executemany(
-                "INSERT INTO coa (code,name,type) VALUES (%s,%s,%s)",
+                "INSERT INTO coa (code,name,type) VALUES (?,?,?)",
                 accounts)
             conn.commit()
         cur.close(); conn.close()
@@ -201,159 +201,78 @@ class ProfitLossFrame:
             cards, "Net Profit",
             "₹0", "#8E44AD", 3)
 
-        # Main content — two panels side by side
-        paned = tk.PanedWindow(
-            self.parent,
-            orient="horizontal",
-            bg=CLR["bg"], sashwidth=6)
-        paned.pack(fill="both", expand=True,
-                   padx=12, pady=(0, 4))
+        # Main content — two panels side by side (50/50 soft colors)
+        paned = tk.Frame(self.parent, bg=CLR["bg"])
+        paned.pack(fill="both", expand=True, padx=12, pady=(0, 4))
+        paned.columnconfigure(0, weight=1, uniform="pl")
+        paned.columnconfigure(1, weight=1, uniform="pl")
 
         # ── LEFT: Income ──────────────────────
-        left = tk.Frame(paned, bg=CLR["white"],
-                        highlightbackground=
-                        CLR["border"],
-                        highlightthickness=1)
-        paned.add(left, minsize=320)
+        left = tk.Frame(paned, bg=CLR["white"], highlightbackground=CLR["border"], highlightthickness=1)
+        left.grid(row=0, column=0, sticky="nsew", padx=(0, 6))
 
         tk.Label(left,
                  text="  📥  INCOME",
                  font=("Arial", 10, "bold"),
-                 bg="#145A32", fg="white"
+                 bg="#D6EAF8", fg="#154360"
                  ).pack(fill="x", ipady=5)
 
-        income_cols   = ("code", "account",
-                         "amount")
-        income_hdrs   = ("Code",
-                         "Account Name",
-                         "Amount ₹")
+        income_cols   = ("code", "account", "amount")
+        income_hdrs   = ("Code", "Account Name", "Amount ₹")
         income_widths = (65, 200, 100)
 
         s1 = ttk.Style()
-        s1.configure("INC.Treeview",
-                     background=CLR["white"],
-                     fieldbackground=CLR["white"],
-                     rowheight=24,
-                     font=("Arial", 9))
-        s1.configure("INC.Treeview.Heading",
-                     background="#145A32",
-                     foreground="white",
-                     font=("Arial", 9, "bold"))
-        s1.map("INC.Treeview",
-               background=[("selected",
-                             "#D5F5E3")],
-               foreground=[("selected",
-                             "#145A32")])
+        s1.configure("INC.Treeview", background=CLR["white"], fieldbackground=CLR["white"], rowheight=24, font=("Arial", 9))
+        s1.configure("INC.Treeview.Heading", background="#D6EAF8", foreground="#154360", font=("Arial", 9, "bold"))
+        s1.map("INC.Treeview", background=[("selected", "#EAF4FC")], foreground=[("selected", "#154360")])
 
-        self.inc_tree = ttk.Treeview(
-            left, columns=income_cols,
-            show="headings",
-            style="INC.Treeview")
-        for c, h, w in zip(
-                income_cols,
-                income_hdrs,
-                income_widths):
+        self.inc_tree = ttk.Treeview(left, columns=income_cols, show="headings", style="INC.Treeview")
+        for c, h, w in zip(income_cols, income_hdrs, income_widths):
             self.inc_tree.heading(c, text=h)
-            self.inc_tree.column(
-                c, width=w,
-                anchor="w"
-                if c == "account"
-                else "center")
+            self.inc_tree.column(c, width=w, anchor="w" if c == "account" else "center")
 
-        self.inc_tree.tag_configure(
-            "row", background=CLR["green"])
-        self.inc_tree.tag_configure(
-            "alt", background="#D5F5E3")
-        self.inc_tree.tag_configure(
-            "total",
-            background="#145A32",
-            foreground="white")
-        self.inc_tree.tag_configure(
-            "section",
-            background="#1E8449",
-            foreground="white")
+        self.inc_tree.tag_configure("row", background="#EBF5FB")
+        self.inc_tree.tag_configure("alt", background="#D6EAF8")
+        self.inc_tree.tag_configure("total", background="#D6EAF8", foreground="#154360")
+        self.inc_tree.tag_configure("section", background="#D6EAF8", foreground="#154360")
 
-        vsb1 = ttk.Scrollbar(
-            left, orient="vertical",
-            command=self.inc_tree.yview)
-        self.inc_tree.configure(
-            yscrollcommand=vsb1.set)
-        self.inc_tree.pack(side="left",
-                           fill="both",
-                           expand=True)
+        vsb1 = ttk.Scrollbar(left, orient="vertical", command=self.inc_tree.yview)
+        self.inc_tree.configure(yscrollcommand=vsb1.set)
+        self.inc_tree.pack(side="left", fill="both", expand=True)
         vsb1.pack(side="right", fill="y")
 
         # ── RIGHT: Expense ────────────────────
-        right = tk.Frame(
-            paned, bg=CLR["white"],
-            highlightbackground=CLR["border"],
-            highlightthickness=1)
-        paned.add(right, minsize=320)
+        right = tk.Frame(paned, bg=CLR["white"], highlightbackground=CLR["border"], highlightthickness=1)
+        right.grid(row=0, column=1, sticky="nsew", padx=(6, 0))
 
         tk.Label(right,
                  text="  📤  EXPENSES",
                  font=("Arial", 10, "bold"),
-                 bg="#922B21", fg="white"
+                 bg="#FADBD8", fg="#7B241C"
                  ).pack(fill="x", ipady=5)
 
-        exp_cols   = ("code", "account",
-                      "amount")
-        exp_hdrs   = ("Code",
-                      "Account Name",
-                      "Amount ₹")
+        exp_cols   = ("code", "account", "amount")
+        exp_hdrs   = ("Code", "Account Name", "Amount ₹")
         exp_widths = (65, 200, 100)
 
         s2 = ttk.Style()
-        s2.configure("EXP.Treeview",
-                     background=CLR["white"],
-                     fieldbackground=CLR["white"],
-                     rowheight=24,
-                     font=("Arial", 9))
-        s2.configure("EXP.Treeview.Heading",
-                     background="#922B21",
-                     foreground="white",
-                     font=("Arial", 9, "bold"))
-        s2.map("EXP.Treeview",
-               background=[("selected",
-                             "#FDEDEC")],
-               foreground=[("selected",
-                             "#922B21")])
+        s2.configure("EXP.Treeview", background=CLR["white"], fieldbackground=CLR["white"], rowheight=24, font=("Arial", 9))
+        s2.configure("EXP.Treeview.Heading", background="#FADBD8", foreground="#7B241C", font=("Arial", 9, "bold"))
+        s2.map("EXP.Treeview", background=[("selected", "#FCEAE8")], foreground=[("selected", "#7B241C")])
 
-        self.exp_tree = ttk.Treeview(
-            right, columns=exp_cols,
-            show="headings",
-            style="EXP.Treeview")
-        for c, h, w in zip(
-                exp_cols, exp_hdrs,
-                exp_widths):
+        self.exp_tree = ttk.Treeview(right, columns=exp_cols, show="headings", style="EXP.Treeview")
+        for c, h, w in zip(exp_cols, exp_hdrs, exp_widths):
             self.exp_tree.heading(c, text=h)
-            self.exp_tree.column(
-                c, width=w,
-                anchor="w"
-                if c == "account"
-                else "center")
+            self.exp_tree.column(c, width=w, anchor="w" if c == "account" else "center")
 
-        self.exp_tree.tag_configure(
-            "row", background=CLR["red"])
-        self.exp_tree.tag_configure(
-            "alt", background="#F5B7B1")
-        self.exp_tree.tag_configure(
-            "total",
-            background="#922B21",
-            foreground="white")
-        self.exp_tree.tag_configure(
-            "section",
-            background="#C0392B",
-            foreground="white")
+        self.exp_tree.tag_configure("row", background="#FDEDEC")
+        self.exp_tree.tag_configure("alt", background="#FCEAE8")
+        self.exp_tree.tag_configure("total", background="#FADBD8", foreground="#7B241C")
+        self.exp_tree.tag_configure("section", background="#FADBD8", foreground="#7B241C")
 
-        vsb2 = ttk.Scrollbar(
-            right, orient="vertical",
-            command=self.exp_tree.yview)
-        self.exp_tree.configure(
-            yscrollcommand=vsb2.set)
-        self.exp_tree.pack(side="left",
-                           fill="both",
-                           expand=True)
+        vsb2 = ttk.Scrollbar(right, orient="vertical", command=self.exp_tree.yview)
+        self.exp_tree.configure(yscrollcommand=vsb2.set)
+        self.exp_tree.pack(side="left", fill="both", expand=True)
         vsb2.pack(side="right", fill="y")
 
         # Bottom buttons
@@ -458,11 +377,11 @@ class ProfitLossFrame:
                               ON je.id=jl.entry_id
                          WHERE jl.account_id=c.id
                            AND je.entry_date
-                               BETWEEN %s AND %s
+                               BETWEEN ? AND ?
                         ),0) AS net
                 FROM coa c
                 WHERE c.type='Income'
-                  AND c.is_active=TRUE
+                  AND c.is_active=1
                 ORDER BY c.code
             """, (self.v_from.get(),
                   self.v_to.get()))
@@ -479,11 +398,11 @@ class ProfitLossFrame:
                               ON je.id=jl.entry_id
                          WHERE jl.account_id=c.id
                            AND je.entry_date
-                               BETWEEN %s AND %s
+                               BETWEEN ? AND ?
                         ),0) AS net
                 FROM coa c
                 WHERE c.type='Expense'
-                  AND c.is_active=TRUE
+                  AND c.is_active=1
                 ORDER BY c.code
             """, (self.v_from.get(),
                   self.v_to.get()))

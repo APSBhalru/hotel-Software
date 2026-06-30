@@ -152,7 +152,7 @@ class HousekeepingModule:
             "ORDER BY t.task_date DESC, r.room_number")
         for row in cur.fetchall():
             tag = row[4] if row[4] in ("Pending", "Completed") else ""
-            self.hk_tree.insert("", tk.END, values=row, tags=(tag,))
+            self.hk_tree.insert("", tk.END, values=tuple(row), tags=(tag,))
         cur.close(); conn.close()
 
     def _hk_click(self, _):
@@ -336,5 +336,5 @@ class HousekeepingModule:
             "JOIN guests g ON r.guest_id=g.id "
             "ORDER BY l.date DESC")
         for row in cur.fetchall():
-            self.lnd_tree.insert("", tk.END, values=row)
+            self.lnd_tree.insert("", tk.END, values=tuple(row))
         cur.close(); conn.close()

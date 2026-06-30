@@ -348,7 +348,7 @@ class BillingFrame:
                 status = row[5]
                 self.fb_tree.insert(
                     "", "end",
-                    values=row,
+                    values=tuple(row),
                     tags=(status,))
 
             if not rows:
@@ -535,7 +535,7 @@ class BillingFrame:
             cur.execute("""
                 SELECT mi.item_name,
                        oi.quantity,
-                       oi.rate,
+                       oi.rate, -- This is from fb_order_items, not menu_items
                        oi.amount
                 FROM   fb_order_items oi
                 JOIN   menu_items mi
@@ -983,15 +983,15 @@ class BillingFrame:
                       highlightthickness=1)
         lf.pack(fill="x", padx=12, pady=(0, 4))
 
-        cols   = ("id", "guest", "room",
+        cols   = ("id", "folio", "guest", "room",
                   "ci", "co", "nights",
                   "room_total", "fb_total",
                   "grand", "status")
-        hdrs   = ("Res#", "Guest", "Room",
+        hdrs   = ("Res#", "Bill#", "Guest", "Room",
                   "Check-In", "Check-Out", "Nts",
                   "Room ₹", "F&B ₹",
                   "Grand ₹", "Status")
-        widths = (50, 160, 58,
+        widths = (50, 80, 135, 58,
                   85, 85, 40,
                   75, 70,
                   80, 80)
@@ -1164,26 +1164,34 @@ class BillingFrame:
             sql = """
                 SELECT
                     r.id,
+                    COALESCE(r.folio_no, 'F-'||CAST(r.id AS TEXT)),
                     g.first_name||' '||g.last_name,
                     rm.room_number,
-                    r.check_in,
-                    r.check_out,
-                    (r.check_out - r.check_in),
-                    (r.check_out - r.check_in)
-                        * r.rate_per_night,
+                    COALESCE(r.actual_check_in, r.check_in),
+                    COALESCE(r.actual_check_out, r.check_out),
+                    COALESCE(
+                        CAST(JULIANDAY(COALESCE(r.actual_check_out, r.check_out)) - JULIANDAY(COALESCE(r.actual_check_in, r.check_in)) AS INTEGER),
+                        CAST(JULIANDAY(r.check_out) - JULIANDAY(r.check_in) AS INTEGER)
+                    ) AS nights,
+                    COALESCE(
+                        CAST(JULIANDAY(r.actual_check_out) - JULIANDAY(r.actual_check_in) AS INTEGER) * r.rate_per_night,
+                        (r.check_out - r.check_in) * r.rate_per_night
+                    ) AS room_total,
                     COALESCE((
                         SELECT SUM(fc.amount)
                         FROM folio_charges fc
                         WHERE fc.reservation_id = r.id
                           AND fc.charge_type = 'F&B'
-                    ), 0),
-                    (r.check_out - r.check_in)
-                        * r.rate_per_night
+                    ), 0) AS fb_total,
+                    COALESCE(
+                        CAST(JULIANDAY(r.actual_check_out) - JULIANDAY(r.actual_check_in) AS INTEGER) * r.rate_per_night,
+                        (r.check_out - r.check_in) * r.rate_per_night
+                    )
                     + COALESCE((
                         SELECT SUM(fc.amount)
                         FROM folio_charges fc
                         WHERE fc.reservation_id = r.id
-                    ), 0),
+                    ), 0) AS grand,
                     r.status
                 FROM   reservations r
                 JOIN   guests g  ON g.id  = r.guest_id
@@ -1196,11 +1204,12 @@ class BillingFrame:
                     CAST(r.id AS TEXT) LIKE %s OR
                     LOWER(g.first_name||' '||
                           g.last_name) LIKE %s OR
-                    rm.room_number LIKE %s)"""
+                    rm.room_number LIKE %s OR
+                    LOWER(COALESCE(r.folio_no, 'F-'||CAST(r.id AS TEXT))) LIKE %s)"""
                 s = f"%{search.lower()}%"
-                params = [s, s, s]
+                params = [s, s, s, s]
 
-            sql += " ORDER BY rm.room_number"
+            sql += " ORDER BY r.id ASC"
             cur.execute(sql, params)
             rows = cur.fetchall()
             cur.close(); conn.close()
@@ -1211,10 +1220,10 @@ class BillingFrame:
             if not rows:
                 self.co_tree.insert(
                     "", "end",
-                    values=("",
+                    values=("", "",
                             "— Koi CheckedIn guest nahi —",
                             "", "", "", "",
-                            "", "", "", ""))
+                            "", "", "", "", ""))
         except Exception as e:
             messagebox.showerror("DB Error", str(e))
 
@@ -1287,14 +1296,31 @@ class BillingFrame:
                     g.mobile,
                     g.company,
                     g.address,
+                    g.gst_number,
+                    g.state_name,
+                    g.nationality,
+                    g.company_address,
+                    g.passport_number,
+                    g.passport_issue_date,
+                    g.passport_expiry_date,
+                    g.passport_place,
+                    g.visa_number,
+                    g.visa_issue_date,
+                    g.visa_expiry_date,
+                    g.visa_place,
                     rm.room_number,
                     rt.type_name,
-                    r.check_in,
-                    r.check_out,
-                    (r.check_out - r.check_in),
+                    COALESCE(r.actual_check_in, r.check_in),
+                    COALESCE(r.actual_check_out, r.check_out),
+                    COALESCE(
+                        CAST(JULIANDAY(COALESCE(r.actual_check_out, r.check_out)) - JULIANDAY(COALESCE(r.actual_check_in, r.check_in)) AS INTEGER),
+                        CAST(JULIANDAY(r.check_out) - JULIANDAY(r.check_in) AS INTEGER)
+                    ),
                     r.rate_per_night,
-                    (r.check_out - r.check_in)
-                        * r.rate_per_night,
+                    COALESCE(
+                        CAST(JULIANDAY(COALESCE(r.actual_check_out, r.check_out)) - JULIANDAY(COALESCE(r.actual_check_in, r.check_in)) AS INTEGER) * r.rate_per_night,
+                        (r.check_out - r.check_in) * r.rate_per_night
+                    ),
                     r.status,
                     r.remarks
                 FROM   reservations r
@@ -1332,7 +1358,13 @@ class BillingFrame:
         res, charges, res_id = data
 
         (rid, folio, guest, mobile, company,
-         addr, room_no, rtype,
+         addr, gst_number, state_name,
+         nationality, company_addr,
+         passport_number, passport_issue_date,
+         passport_expiry_date, passport_place,
+         visa_number, visa_issue_date,
+         visa_expiry_date, visa_place,
+         room_no, rtype,
          ci, co, nights, rate,
          room_total, status, remarks) = res
 
@@ -1375,6 +1407,21 @@ class BillingFrame:
         if company:
             lines.append(
                 f"Company  : {company}")
+        if gst_number:
+            lines.append(
+                f"GSTIN    : {gst_number}")
+        if state_name:
+            lines.append(
+                f"State    : {state_name}")
+        if nationality:
+            lines.append(
+                f"Nationality: {nationality}")
+        if addr:
+            lines.append(
+                f"Address  : {addr}")
+        if company_addr:
+            lines.append(
+                f"Comp Addr: {company_addr}")
         lines.append(
             f"Room     : {room_no}  ({rtype})")
         lines.append(
@@ -1511,7 +1558,8 @@ class BillingFrame:
             cur = conn.cursor()
             cur.execute(
                 "UPDATE reservations "
-                "SET status='CheckedOut' "
+                "SET status='CheckedOut', "
+                "actual_check_out=datetime('now','localtime') "
                 "WHERE id=%s", (res_id,))
             cur.execute("""
                 UPDATE rooms SET status='Dirty'

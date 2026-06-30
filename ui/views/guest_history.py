@@ -71,5 +71,5 @@ class GuestHistoryFrame:
         sql += " ORDER BY g.id DESC LIMIT 200"
         cur.execute(sql, params)
         for row in cur.fetchall():
-            self.tree.insert("", "end", values=row)
+            self.tree.insert("", "end", values=tuple(row))
         cur.close()

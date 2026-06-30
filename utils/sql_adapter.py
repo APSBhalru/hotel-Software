@@ -40,5 +40,7 @@ def adapt_sql(sql: str) -> str:
 
     # DATE(column) = CURRENT_DATE
     s = re.sub(r"DATE\s*\(\s*(\w+\.\w+)\s*\)", r"date(\1)", s, flags=re.IGNORECASE)
+    # CURRENT_DATE -> DATE('now', 'localtime')
+    s = re.sub(r"\bCURRENT_DATE\b", "DATE('now', 'localtime')", s, flags=re.IGNORECASE)
 
     return s

@@ -263,20 +263,24 @@ def make_tree(parent, cols, hdrs, widths,
               height=12):
     global _tv_count
     _tv_count += 1
-    sname = f"RPT{_tv_count}.Treeview"
+    # Unified Financial Treeview style for reports (glass / balance-sheet look)
+    sname = f"FIN{_tv_count}.Treeview"
     s = ttk.Style()
-    s.configure(sname,
-                background=CLR["white"],
-                fieldbackground=CLR["white"],
-                rowheight=23,
-                font=("Arial", 9))
-    s.configure(sname + ".Heading",
-                background=CLR["hdr"],
-                foreground="white",
-                font=("Arial", 9, "bold"))
-    s.map(sname,
-          background=[("selected", "#D6EAF8")],
-          foreground=[("selected", CLR["dark"])])
+    try:
+        s.configure(sname,
+                    background=CLR["white"],
+                    fieldbackground=CLR["white"],
+                    rowheight=24,
+                    font=("Segoe UI", 10))
+        s.configure(sname + ".Heading",
+                    background=CLR["header"],
+                    foreground=CLR["white"],
+                    font=("Segoe UI", 10, "bold"))
+        s.map(sname,
+              background=[("selected", CLR["alt"])],
+              foreground=[("selected", CLR["dark"])])
+    except Exception:
+        pass
 
     tv = ttk.Treeview(
         parent, columns=cols,
@@ -290,16 +294,11 @@ def make_tree(parent, cols, hdrs, widths,
             if c in ("guest", "item", "desc",
                      "name", "description")
             else "center")
-    tv.tag_configure(
-        "alt", background=CLR["alt"])
-    tv.tag_configure(
-        "green", background=CLR["green"])
-    tv.tag_configure(
-        "red",   background=CLR["red"])
-    tv.tag_configure(
-        "yellow", background=CLR["yellow"])
-    tv.tag_configure(
-        "blue",  background=CLR["blue"])
+    tv.tag_configure("alt", background=CLR["alt"])
+    tv.tag_configure("green", foreground=CLR["green"])
+    tv.tag_configure("red",   foreground=CLR["red"])
+    tv.tag_configure("yellow", foreground=CLR["yellow"])
+    tv.tag_configure("blue",  foreground=CLR["blue"])
     return tv
 
 
@@ -365,17 +364,17 @@ def filter_bar(parent, show_status=False,
 #  Summary bar
 # ════════════════════════════════════════════════════════
 def sum_bar(parent, labels):
-    sb = tk.Frame(parent, bg="#EBF3FB",
+    sb = tk.Frame(parent, bg=CLR["alt"],
                   highlightbackground=CLR["border"],
                   highlightthickness=1)
     sb.pack(fill="x", padx=12, pady=(0, 4))
     lbls = {}
     for key, text in labels.items():
         l = tk.Label(sb, text=text,
-                     font=("Arial", 9, "bold"),
-                     bg="#EBF3FB",
-                     fg=CLR["accent"],
-                     padx=14, pady=5)
+                     font=("Segoe UI", 10, "bold"),
+                     bg=CLR["alt"],
+                     fg=CLR["text"],
+                     padx=14, pady=6)
         l.pack(side="left")
         lbls[key] = l
     return lbls
@@ -386,7 +385,7 @@ def sum_bar(parent, labels):
 # ════════════════════════════════════════════════════════
 def btn_bar(parent, on_load, on_print,
             on_excel, extra=None):
-    bb = tk.Frame(parent, bg="#E8EDF5",
+    bb = tk.Frame(parent, bg=CLR["bg"],
                   highlightbackground=CLR["border"],
                   highlightthickness=1,
                   height=46)
@@ -410,8 +409,8 @@ def btn_bar(parent, on_load, on_print,
               ).pack(side="right", pady=6)
 
     tk.Button(bb, text="🔍  Load Report",
-              font=("Arial", 9, "bold"),
-              bg=CLR["hdr"], fg="white",
+              font=("Segoe UI", 10, "bold"),
+              bg=CLR["header"], fg="white",
               relief="flat", cursor="hand2",
               padx=14, pady=6,
               command=on_load
@@ -431,9 +430,9 @@ def btn_bar(parent, on_load, on_print,
                              padx=3, pady=6)
 
     tk.Label(bb,
-             text="Enter date YYYY-MM-DD format mein",
-             font=("Arial", 8, "italic"),
-             bg="#E8EDF5",
+             text="Enter date YYYY-MM-DD format",
+             font=("Segoe UI", 9, "italic"),
+             bg=CLR["bg"],
              fg=CLR["muted"]
              ).pack(side="left", padx=10)
 
@@ -703,7 +702,7 @@ class ReportsFrame:
                         else "alt"
                         if i%2==0 else "")
                     tv.insert("", "end",
-                              values=row,
+                              values=tuple(row),
                               tags=(tag,))
                     tot += 1
                     if row[10]=="CheckedIn":
@@ -2077,7 +2076,7 @@ class ReportsFrame:
                 for i,row in enumerate(rows):
                     tag="alt" if i%2==0 else ""
                     tv.insert("","end",
-                              values=row,
+                              values=tuple(row),
                               tags=(tag,))
                     tot_stays+=int(row[8] or 0)
 
@@ -2439,7 +2438,7 @@ class ReportsFrame:
                         else "alt"
                         if i%2==0 else "")
                     tv.insert("","end",
-                              values=row,
+                              values=tuple(row),
                               tags=(tag,))
                     if st=="Occupied": occ+=1
                     if st=="Available": avail+=1
@@ -2619,7 +2618,7 @@ class ReportsFrame:
                         if st=="Pending"
                         else "green")
                     tv.insert("","end",
-                              values=row,
+                              values=tuple(row),
                               tags=(tag,))
                     if st=="Pending": pend+=1
                     else: serv+=1

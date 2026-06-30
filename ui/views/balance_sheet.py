@@ -195,22 +195,21 @@ class BalanceSheetFrame:
         self.card_balanced = self._card(cards, "Balance Check",      "—",  CLR["success"], 3)
 
         # Main content — two panels
-        paned = tk.PanedWindow(self.parent,
-                               orient="horizontal",
-                               bg=CLR["bg"],
-                               sashwidth=6)
-        paned.pack(fill="both", expand=True,
-                   padx=12, pady=(0, 4))
+        paned = tk.Frame(self.parent, bg=CLR["bg"])
+        paned.pack(fill="both", expand=True, padx=12, pady=(0, 4))
+        paned.columnconfigure(0, weight=1, uniform="balance_sheet")
+        paned.columnconfigure(1, weight=1, uniform="balance_sheet")
+        paned.rowconfigure(0, weight=1)
 
         # ── LEFT: Assets ──────────────────────────────────────
         left = tk.Frame(paned, bg=CLR["white"],
                         highlightbackground=CLR["border"],
                         highlightthickness=1)
-        paned.add(left, minsize=320)
+        left.grid(row=0, column=0, sticky="nsew", padx=(0, 6))
 
         tk.Label(left, text="  🔵  ASSETS",
                  font=("Arial", 10, "bold"),
-                 bg="#1A5276", fg="white"
+                 bg="#D6EAF8", fg="#154360"
                  ).pack(fill="x", ipady=5)
 
         s1 = ttk.Style()
@@ -219,8 +218,8 @@ class BalanceSheetFrame:
                      fieldbackground=CLR["white"],
                      rowheight=24, font=("Arial", 9))
         s1.configure("AST.Treeview.Heading",
-                     background="#1A5276",
-                     foreground="white",
+                     background="#D6EAF8",
+                     foreground="#154360",
                      font=("Arial", 9, "bold"))
         s1.map("AST.Treeview",
                background=[("selected", "#D6EAF8")],
@@ -242,9 +241,9 @@ class BalanceSheetFrame:
 
         self.ast_tree.tag_configure("row",    background="#EBF5FB")
         self.ast_tree.tag_configure("alt",    background="#D6EAF8")
-        self.ast_tree.tag_configure("section",background="#2E86C1", foreground="white")
-        self.ast_tree.tag_configure("sub",    background="#AED6F1")
-        self.ast_tree.tag_configure("total",  background="#1A5276", foreground="white")
+        self.ast_tree.tag_configure("section",background="#D6EAF8", foreground="#154360")
+        self.ast_tree.tag_configure("sub",    background="#EAF4FC")
+        self.ast_tree.tag_configure("total",  background="#CFE8F8", foreground="#154360")
 
         vsb1 = ttk.Scrollbar(left, orient="vertical",
                              command=self.ast_tree.yview)
@@ -256,12 +255,12 @@ class BalanceSheetFrame:
         right = tk.Frame(paned, bg=CLR["white"],
                          highlightbackground=CLR["border"],
                          highlightthickness=1)
-        paned.add(right, minsize=320)
+        right.grid(row=0, column=1, sticky="nsew", padx=(6, 0))
 
         tk.Label(right,
                  text="  🔴  LIABILITIES & EQUITY",
                  font=("Arial", 10, "bold"),
-                 bg="#922B21", fg="white"
+                 bg="#FADBD8", fg="#7B241C"
                  ).pack(fill="x", ipady=5)
 
         s2 = ttk.Style()
@@ -270,8 +269,8 @@ class BalanceSheetFrame:
                      fieldbackground=CLR["white"],
                      rowheight=24, font=("Arial", 9))
         s2.configure("LIB.Treeview.Heading",
-                     background="#922B21",
-                     foreground="white",
+                     background="#FADBD8",
+                     foreground="#7B241C",
                      font=("Arial", 9, "bold"))
         s2.map("LIB.Treeview",
                background=[("selected", "#FDEDEC")],
@@ -292,13 +291,13 @@ class BalanceSheetFrame:
                 anchor="w" if c == "account" else "center")
 
         self.lib_tree.tag_configure("row",     background="#FDEDEC")
-        self.lib_tree.tag_configure("alt",     background="#F5B7B1")
-        self.lib_tree.tag_configure("section", background="#C0392B", foreground="white")
-        self.lib_tree.tag_configure("equity",  background="#8E44AD", foreground="white")
+        self.lib_tree.tag_configure("alt",     background="#FCEAE8")
+        self.lib_tree.tag_configure("section", background="#FADBD8", foreground="#7B241C")
+        self.lib_tree.tag_configure("equity",  background="#E8DAEF", foreground="#5B2C6F")
         self.lib_tree.tag_configure("eq_row",  background="#F5EEF8")
-        self.lib_tree.tag_configure("sub",     background="#FADBD8")
-        self.lib_tree.tag_configure("total",   background="#922B21", foreground="white")
-        self.lib_tree.tag_configure("grand",   background="#1B2A4A", foreground="white")
+        self.lib_tree.tag_configure("sub",     background="#FDEDEC")
+        self.lib_tree.tag_configure("total",   background="#F5C6C1", foreground="#7B241C")
+        self.lib_tree.tag_configure("grand",   background="#DDE3EE", foreground="#1B2A4A")
 
         vsb2 = ttk.Scrollbar(right, orient="vertical",
                              command=self.lib_tree.yview)
